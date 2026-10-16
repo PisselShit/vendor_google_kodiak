@@ -1,0 +1,90 @@
+#
+# Kodiak sensor device configuration registry script for the DVT stage.
+#
+# Source of truth: go/pixel-sensor-list
+#
+
+#
+# CDT Filter <CDT>:<mask>
+# CDT format: <0xPPPPSJIV> (P:Product, S:Stage, J:Major, I:Minor, V:Variant)
+# go/pixel-cdt-mbu
+#
+
+?+0x40000:0xFFFF0000
+# Exclude
+?-0x42000:0xFFFFF000  # Proto
+?-0x43000:0xFFFFF000  # EVT
+
+#
+# Record reg_script.
+#
+
++/
+reg_script=kodiak_dvt.reg
+
+#
+# Sensors
+#
+
+# Color Lights Driver
++/dev/b1010/0
+  # Dimming control mode.
+  # 0: Current data is preceded by a "dimming pulse".
+  # 1: Current data is followed by a special control byte (0xB5).
+  dimming_control_mode=1
+  # Golden calibration values.
+  xyz_to_pwm_0=1 0.506713 -0.137477 -0.066535 -0.089348 0.204903 -0.007455 0.002728 -0.006515 0.081894
+  xyz_to_pwm_1=3 0.109445 -0.028003 -0.014770 -0.026307 0.060390 -0.001966 0.000947 -0.002252 0.024888
+
+# ALSP
++/dev/tmd3743/0/als
+  x_scale=0.83331
+  lux_scale=0.8777
+  z_scale=0.93307
+  vsync_delay_us=296 292
+  vsync_delay_2_us=871
+  # DBV table and dependent parameters for each frequency in pwm_hz table.
+  #   Each parameter is appended with an index, equal to the index of the
+  #   PWM frequency it corresponds to, in the pwm_hz table.
+  itime_table_brightness_0=1500 2918 16384
+  itime_table_0=1600000 1200000 300000
+  max_gain_table_0=7 7 7
+  itime_table_brightness_1=1500 2918 16384
+  itime_table_1=1600000 900000 300000
+  max_gain_table_1=7 7 7
+
+  prox_delay_1hz_0=21000 21000 21000
+  prox_delay_10hz_0=21000 21000 21000
+  prox_delay_30hz_0=21000 21000 21000
+  prox_delay_60hz_0=21000 21000 21000
+  prox_delay_120hz_0=21000 21000 21000
+  prox_delay_1hz_1=21000 21000 21000
+  prox_delay_10hz_1=21000 21000 21000
+  prox_delay_30hz_1=21000 21000 21000
+  prox_delay_60hz_1=21000 21000 21000
+  prox_delay_120hz_1=21000 21000 21000
+
+
+  # Golden value for fac-cal leakages.
+  crgbw_leakage_at_dbv=240 93.0 58.0 34.0 10.0 103.0 2918 240 54.0 36.0 20.0 8.0 61.0  12908 480 319.0 195.0 114.0 51.0 332.0 2918 480 54.0 36.0 20.0 8.0 61.0 12908
+
++/dev/tmd3743/0/prox
+  pdata_scale=3.44
+  pdata_baseline=6374
+  temp_coeff=1
+
+# MAG (MMC5616WA)
++/dev/mmc5616/0/mag
+  name=MMC5616 Magnetometer
+
++/dev/vd628x/0/spectral
+  # Golden values for calibration.
+  golden_rals_r=743.0578125
+  golden_rals_g=1194.34257813
+  golden_rals_b=617.49296875
+  golden_rals_clr=5103.55976563
+  golden_rals_ir=1982.71445313
+  golden_rals_visible=2475.42578125
+
++/dev/vd628x/0/rls
+  lux_scale=103.570954

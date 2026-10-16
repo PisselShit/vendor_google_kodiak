@@ -1,0 +1,426 @@
+#
+# Kodiak sensor device configuration registry script.
+#
+# Source of truth: go/pixel-sensor-list
+#
+
+#
+# CDT Filter <CDT>:<mask>
+# CDT format: <0xPPPPSJIV> (P:Product, S:Stage, J:Major, I:Minor, V:Variant)
+# go/pixel-cdt-mbu
+#
+
+?+0x40000:0xFFFF0000
+
+&MandatorySensorList
+# Accel
+1:0
+# Gyro
+2:0
+# Prox
+3:0
+# Baro
+4:0
+# Baro Temp
+5:0
+# Mag
+6:0
+# IMU Temp
+8:0
+# ALS
+9:0
+# Color
+10:0
+# Camera V-Sync
+11:0
+11:1
+11:2
+11:3
+# Binned Brightness
+14:0
+# Window orientation
+16:0
+# Lift to wake
+17:0
+# Double Twist
+18:0
+# Game Rotation Vector
+# TODO(b/486224221): re-enable motion fusion once performance is unblocked
+# 20:0
+# Geomagnetic Rotation Vector
+# TODO(b/486224221): re-enable motion fusion once performance is unblocked
+# 21:0
+# Gravity
+# TODO(b/486224221): re-enable motion fusion once performance is unblocked
+# 22:0
+# Linear Acceleration
+# TODO(b/486224221): re-enable motion fusion once performance is unblocked
+# 23:0
+# Orientation
+# TODO(b/486224221): re-enable motion fusion once performance is unblocked
+# 24:0
+# Touch
+25:0
+# Rotation Vector
+# TODO(b/486224221): re-enable motion fusion once performance is unblocked
+# 27:0
+# Significant motion
+28:0
+# Step algos
+29:0
+30:0
+# Tilt
+31:0
+# Proximity Gated Touch Long Press
+51:0
+# Counter
+35:0
+35:1
+# Rear Light
+46:0
+# Auto-brightness
+48:0
+
+# DVFS service
++/power/sc/dvfs
+  mips_max_vote=800
+  mips_min_vote=30
+
++/power/a32/dvfs
+  mips_max_vote=384
+  mips_min_vote=0
+
+# ALSP (TMD3743)
++/dev/tmd3743/0
+  bus_name=i2c2
+  bus_freq_hz=400000
+  bus_addr=0x39
+  intr_id=132
+  anti_aliasing=1
+  interlacing=1
+  is_te2_node_enabled=1
+  is_changable_pwm_supported=1
+  # Leakage model type to use to calculate display leakage.
+  #  0 : Compensate Lux using weighted Luma.
+  #  1 : Compensate Lux using legacy plus modified C-channel histogram.
+  #  2 : Compensate calculated XYZ values.
+  #  3 : Compensate CRGBW channels.
+  leakage_model_type=3
+
++/dev/tmd3743/0/prox
+  gain1=64
+  gain2=1
+  prox_delay_min_mode_us=26000
+  pulse_count=2
+  pulse_len_us=64
+  far_threshold=900
+  near_threshold=1500
+  auto_baseline=1
+  min_fps=30
+
++/dev/tmd3743/0/als
+  x_crgbw_coefs=-37.408235 43.854591 129.513772 -9.300066 -2.601188
+  lux_crgbw_coefs=-27.257599 26.672212 124.899590 0.132850 -1.952329
+  z_crgbw_coefs=30.456540 -57.486146 -0.813766 132.762996 1.365894
+  # Display PWM table and dependent parameters.
+  pwm_hz=240 480
+
+  # Lux Filter parameters
+  fast_filter_size=10
+  slow_filter_size=100
+  aod_fast_filter_size=3
+  aod_slow_filter_size=3
+
+  # Throttle output rate to 60 Hz.
+  sample_throttle_period_us=16000
+
+  # Alternate Lux equation parameters.
+  # Format:
+  #   per_chan_lux_coefs = <C_coef> <R_coef> <G_coef> <B_coef> <W_coef>
+  #   c_g_ratio_modified_lux = r1 r2 r3 r4
+  #      defined as:
+  #      (C/G < r1) || (r4 < C/G)            =>  W-based  eq.
+  #      (r1 < C/G < r2) || (r3 < C/G < r4)  =>  Weighted average between W-based and default eq.
+  #      r2 < C/G < r3                       =>  Default eq.
+  #
+  # Disabled for now.
+  # per_chan_lux_coefs=30 90 90 90 30
+  # c_g_ratio_modified_lux=2.4 2.8 4.8 5.2
+
+  # Histogram Configuration.
+  histo_enable=1
+  # Display coordinates go from top left to bottom right.
+  histo_roi_left=300
+  histo_roi_top=125
+  histo_roi_right=425
+  histo_roi_bottom=250
+  # The maximum brightness (DBV) value up to which histogram is active.
+  # This value should match one of the itime_table_brightness values.
+  histo_max_brightness=16384
+  # Minimum change needed for a leakage value to be reported, i.e.,
+  # min_change = MAX(min_change_value, current_leakage_val * min_change_rate)
+  histo_min_change_value=0.5
+  histo_min_change_rate=0.01
+  # Histogram polling interval in ms.
+  histo_polling_interval=50
+  # Fallback luma value to use when histogram returns error (e.g., due to DRM).
+  histo_fallback_luma=128.0
+
+  ## Leakage calculator configuration.
+
+  # Histo Luma matrix coefficients.
+  # Format: histo_luma_matrix_<pwm_hz>_<n> = <start_DBV> <end_DBV> <<co-effs of luma-term matrix>>
+  #         where: pwm_hz = PWM frequency; n = Luma matrix count.
+  # The luma-term matrix applies for the given pwm_hz, when "start_DBV <= current_DBV <= end_DBV".
+  histo_luma_matrix_240_0=345 1000 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  histo_luma_matrix_240_1=1001 2918 0.37067301 0.4641693 0.16515769 0.5132966 0.39482306 0.09188034 0.23618503 0.58377371 0.18004125 0.43785784 0.38739486 0.1747473 0.46822364 0.54425398 -0.01247762
+  histo_luma_matrix_240_2=2919 16384 0.42643868 0.45723978 0.11632154 0.60055981 0.31748425 0.08195594 0.13092343 0.74747513 0.12160144 0.20287121 0.44209329 0.3550355 0.48186972 0.37322746 0.14490282
+  histo_luma_matrix_480_0=345 1000 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+  histo_luma_matrix_480_1=1001 2918 0.36993387 0.51647532 0.11359081 0.66728247 0.28904885 0.04366869 0.06880059 0.87362827 0.05757114 0.12394175 0.50684953 0.36920872 0.4113152 0.48549692 0.10318788
+  histo_luma_matrix_480_2=2919 16384 0.43101672 0.4550889 0.11389439 0.6310165 0.31967346 0.04931004 0.16027812 0.74676355 0.09295833 0.25734024 0.41817056 0.3244892 0.51802015 0.39528127 0.08669858
+
+  # Histo Luma exponent table.
+  # Format: histo_luma_exp = <DBV1 exponent1> <DBV2 exponent2> ... <DBV_n exponent_n>
+  #         where: DBV1 < DBV2 < ... < DBV_n.
+  # For current_DBV, "exponent_x" value from first pair satisfying "current_DBV <= DBV_x" is chosen.
+  histo_luma_exp=16384 1.5
+
+  # Histo DBV equations.
+  # Format: histo_dbv_eq_<pwm_hz>_<channel_index>_<n> = <start_DBV> <end_DBV> <eq_type>
+  #                                                     <<equation co-efficients>>
+  #         where: pwm_hz = PWM freq; channel_index = Leakage channel index enumerated as CRGBW;
+  #                n = DBV equation count.
+  # The DBV-term equation applies for the given pwm_hz, for the given leakage channel,
+  # when "start_DBV <= current_DBV <= end_DBV".
+  histo_dbv_eq_240_0_0=345 1000 0 0
+  histo_dbv_eq_240_0_1=1001 2918 0 -5.37519737310169 0.01963500521852066 -2.6241458137966605e-05 1.6686028031374752e-08 -5.0763039004904574e-12 5.951595835499483e-16
+  histo_dbv_eq_240_0_2=2919 16384 0 -1.080304830819057 0.0008155430515645189 -2.04044675839319e-07 2.5417953751861393e-11 -1.4886256862957856e-15 3.41191346413749e-20
+  histo_dbv_eq_240_1_0=345 1000 0 0
+  histo_dbv_eq_240_1_1=1001 2918 0 -4.908881356751112 0.018220233633927295 -2.448122977982749e-05 1.5631173666931804e-08 -4.7708535211898575e-12 5.608465591619172e-16
+  histo_dbv_eq_240_1_2=2919 16384 0 -1.2294324397835368 0.0009495516347358071 -2.498674710375176e-07 3.224491231003292e-11 -1.943453427646339e-15 4.523364990814975e-20
+  histo_dbv_eq_240_2_0=345 1000 0 0
+  histo_dbv_eq_240_2_1=1001 2918 0 -5.912270568487006 0.021456676188510177 -2.920058445367359e-05 1.887890133465623e-08 -5.825721458808823e-12 6.909134237634753e-16
+  histo_dbv_eq_240_2_2=2919 16384 0 -1.1774523220773858 0.0008752168743064641 -2.2969507511633106e-07 3.013548925954484e-11 -1.8678041128389315e-15 4.51933146610833e-20
+  histo_dbv_eq_240_3_0=345 1000 0 0
+  histo_dbv_eq_240_3_1=1001 2918 0 -6.221533487291609 0.02287742048133417 -3.1723361968035455e-05 2.0864153084683757e-08 -6.536554951307067e-12 7.84677720864704e-16
+  histo_dbv_eq_240_3_2=2919 16384 0 -1.0827777196641875 0.0008803643751104477 -2.5942381171962223e-07 3.650711456482968e-11 -2.3686161671266658e-15 5.900547943298815e-20
+  histo_dbv_eq_240_4_0=345 1000 0 0
+  histo_dbv_eq_240_4_1=1001 2918 0 -5.498187929122615 0.02018052848574848 -2.7193416987494747e-05 1.7419468328478827e-08 -5.332692824421296e-12 6.282262230048443e-16
+  histo_dbv_eq_240_4_2=2919 16384 0 -1.0370714079502152 0.0007799522668277485 -1.9586842397550348e-07 2.450407081641667e-11 -1.4352862143510524e-15 3.2805176022355955e-20
+
+  histo_dbv_eq_480_0_0=345 1000 0 0
+  histo_dbv_eq_480_0_1=1001 2918 0 -5.487564951372531 0.019917072146102523 -2.6795182189971717e-05 1.720860044860316e-08 -5.3231516760709074e-12 6.376005912127797e-16
+  histo_dbv_eq_480_0_2=2919 16384 0 -0.6471888453364059 0.0004992378069506513 -1.1932909720518103e-07 1.451144508238498e-11 -8.04615365323273e-16 1.7347085990234954e-20
+  histo_dbv_eq_480_1_0=345 1000 0 0
+  histo_dbv_eq_480_1_1=1001 2918 0 -5.5041117665823025 0.019945001295657187 -2.6781891399107668e-05 1.7178312189343813e-08 -5.3095407462959955e-12 6.356463988739075e-16
+  histo_dbv_eq_480_1_2=2919 16384 0 -1.0618285208357203 0.0008526196398372664 -2.3522451438159493e-07 3.196966119666866e-11 -2.0280593229792245e-15 4.965762962154466e-20
+  histo_dbv_eq_480_2_0=345 1000 0 0
+  histo_dbv_eq_480_2_1=1001 2918 0 -5.199763615725409 0.018772004417256898 -2.521537732627519e-05 1.6199080713593707e-08 -5.024041916418891e-12 6.0458632414002e-16
+  histo_dbv_eq_480_2_2=2919 16384 0 -0.7728708951591102 0.000576460760712604 -1.484172308464405e-07 1.9647284013858158e-11 -1.214478624859322e-15 2.941459752522695e-20
+  histo_dbv_eq_480_3_0=345 1000 0 0
+  histo_dbv_eq_480_3_1=1001 2918 0 -5.499626222174386 0.02011602046535987 -2.7738076438504243e-05 1.8238539877082047e-08 -5.749367924206473e-12 6.979520982665276e-16
+  histo_dbv_eq_480_3_2=2919 16384 0 -0.37898041333076654 0.0002928304478423137 -8.011616778518619e-08 1.112183011827823e-11 -6.702131030356764e-16 1.5733314679943743e-20
+  histo_dbv_eq_480_4_0=345 1000 0 0
+  histo_dbv_eq_480_4_1=1001 2918 0 -5.281101225849918 0.019153503900500083 -2.5724831691467272e-05 1.6508251498009155e-08 -5.109395755776825e-12 6.131260869197528e-16
+  histo_dbv_eq_480_4_2=2919 16384 0 -0.7689632413624191 0.0005897695265301138 -1.4812706986710326e-07 1.8814287675748613e-11 -1.1037612602987807e-15 2.5161726540968257e-20
+
++/dev/tmd3743/0/color
+  freeze_cct_on_inaccurate_leakage=1
+
++/dev/tmd3743/0/spectral
+  priority=1
+
+# Display Info 0.
++/dev/display_info/0
+  # Link to ALS attached to this display.
+  attached_alsp=/dev/tmd3743/0
+
+# IMU (ICM45631)
++/dev/icm456xy/0
+  bus_name=i3c4
+  bus_freq_hz=400000
+  i3c_freq_hz=12000000
+  bus_addr=0x68
+  i3c_addr=0xa
+  intr_id=133
+  trigger_type=3
+  priority=0
+  who_am_i=0xe8
+  spi_slew_rate_regval=5
+  md_threshold=60
+  md_duration_samples=1
+  sd_threshold=60
+  sd_timeout_ms=5000
+  sd_batching_latency_ms=1000
+  lowG_peak_threshold=848
+  lowG_detect_timeout_ms=20
+  lowG_debounce_timeout_ms=1000
+  orientation_transform=-2 1 3
++/dev/icm456xy/0/accel
+  name=ICM45631 Accelerometer
++/dev/icm456xy/0/gyro
+  name=ICM45631 Gyroscope
++/dev/icm456xy/0/temp
+  name=ICM45631 Temperature
++/dev/icm456xy/0/motion_detect
+  name=ICM45631 Motion Detect
++/dev/icm456xy/0/stationary_detect
+  name=ICM45631 Stationary Detect
++/dev/icm456xy/0/freefall_detect
+  name=ICM45631 FreeFall Detect
+
+# Golden calibration for IMU.
++/golden_cal/dev/icm45631/0/accel
+  avg_odr_25=25.00916
+  fac_cal_transform=0.9967 0.00059 -0.00523 0.00091 0.99711 -0.00018 0.00496 0.00113 0.99771 0.04112 -0.00647 -0.07471
+  temp=38.11
+  temp_sensitivity=0.00023 0.00037 -0.00477
+
++/golden_cal/dev/icm45631/0/gyro
+  avg_odr_25=24.99697
+  fac_cal_transform=1.00362 -0.00074 -0.00625 -0.00004 1.00308 -0.00211 0.00697 0.00198 0.99612 0.00067 0.00235 -0.00106
+  temp=38.11
+  temp_sensitivity=0.00001 0 -0.00001
+
+# MAG (MMC5616WA)
++/dev/mmc5616/0
+  bus_name=i3c0
+  bus_freq_hz=400000
+  i3c_freq_hz=6250000
+  bus_addr=0x30
+  i3c_addr=0x14
+  priority=0
+  orientation_transform=-1 -2 3
++/dev/mmc5616/0/mag
+  fac_cal_transform=0.9535 0.0766 0.0744 0.0785 0.9703 -0.0161 0.0915 0.0414 1.1999 0 0 0
+
+# MAG CC
++/dev/mag/0
+  curr_comp_factors=15.14 13.23 -4.32
+  curr_comp_factors_fast=15.12 13.2 -3.72
+
+# BARO (SPA18001)
++/dev/spxyz00n/0
+  bus_name=i2c2
+  bus_freq_hz=400000
+  bus_addr=0x77
+  intr_id=136
++/dev/spxyz00n/0/baro
+  name=SPA18001 Barometer
++/dev/spxyz00n/0/temp
+  name=SPA18001 Temperature
+
+# Golden calibration for Barometer.
++/golden_cal/dev/spa18001/0/baro
+  fac_cal_transform=1.0 -0.23444
+  temp=28.24647
+  temp_sensitivity=-0.00061
+
+# Color Lights Driver
++/dev/b1010/0
+  # Tweak sRGB->PWM processing to force PWM values to zero when their sRGB counterpart is.
+  null-means-null=1
+  # Auto-Brightness control
+  abc_enable=1
+  # Lux-to-Nits map.
+  # Format: <num-of-pairs> <lux0> <nits0> <lux1> <nit1> ..
+  abc_map_lux2nits=11 10 150 50 250 100 400 200 720 500 1500 1000 4200 1500 5760 2500 7440 5000 10560 10000 14000 50000 33600
+  # Hysteresis window. Lux values have to go above (brightening) or below (darkening) the
+  # thresholds for a brightness change to happen.
+  # brightening_lux_thresh = MAX(last_lux + brighten_lux_val, lux * (1.0 + brighten_lux_pct))
+  #   abc_hyst_brighten_lux_val, abc_hyst_brighten_lux_pct
+  # darkening_lux_thresh = MIN(last_lux - darken_lux_val, last_lux * (1.0 - darken_lux_pct))
+  #   abc_hyst_darken_lux_val, abc_hyst_darken_lux_pct
+  # Debounce time before changing brightness.
+  abc_debounce_brighten_ms=1000
+  abc_debounce_darken_ms=1000
+  # Brightness changing ramp configuration.
+  #   abc_ramp_brighten_rate_nits_per_sec, abc_ramp_brighten_max_time_sec
+  #   abc_ramp_darken_rate_nits_per_sec, abc_ramp_darken_max_time_sec
+
+# Camera V-Sync
++/dev/camera_vsync/0 # RUWCAM2AP_VSYNC
+  intr_id=122
+  intr_trigger_type=2
++/dev/camera_vsync/1 # RCAM2AP_VSYNC
+  intr_id=123
+  intr_trigger_type=2
++/dev/camera_vsync/2 # FCAM0_2_AP_VSYNC
+  intr_id=124
+  intr_trigger_type=2
++/dev/camera_vsync/3 # RTCAM2AP_VSYNC
+  intr_id=127
+  intr_trigger_type=2
+
+# RAINBOW (VD6283TG)
++/dev/vd628x/0
+  bus_name=i2c2
+  bus_freq_hz=400000
+  bus_addr=0x20
+  pdm_id=4
+  pcm_rate_hz=16000
+  pdm_24b_samples=0
+
++/dev/vd628x/0/spectral
+  auto_gain=1
+  priority=0
+  # Outgoing sample values follow the same order as HW.
+  passthrough_channel_order=1
+  # On-change thresholds for each color channel c: min_delta[c] ratio[c].
+  # A value of -1 disables a threshold.
+  # Change events are determined as follows:
+  #  last_count[c]: the last sample count for each channel c
+  #  count[c]: the current sample count for each channel c
+  #   => delta[c] = abs(last_count[c] - count[c])
+  #  thresh[c] = max(min_delta[c], last_count[c] * ratio[c])
+  #  if delta[c] > thresh[c] for any channel c:
+  #    Send a new sample with all current channel counts
+  r_change_thresh=-1 -1
+  g_change_thresh=100 0.1
+  b_change_thresh=-1 -1
+  c1_change_thresh=100 0.1
+  c2_change_thresh=-1 -1
+  ir_change_thresh=-1 -1
+
++/dev/vd628x/0/rls
+  fix_fac_cal=1
+
++/dev/vd628x/0/flicker
+  auto_gain=1
+  # Flicker capture modes:
+  #  0: Normal (on-chip flicker processing, PDM converting to PCM).
+  #  1: Direct1 (on-chip direct passthrough, PDM bypass, driver PCM converting).
+  #  2: Direct2 (on-chip direct passthrough, PDM converting to PCM)
+  flicker_mode=2
+  # The PDM clock in kHz
+  pdm_clock_khz=3200
+  # Upshift the sample to compensate for the -6dB stage in the PDM interface.
+  sample_upshift=1
+
++/dev/auto_brightness/0
+
+# TOUCH
++/dev/s39xx/0
+  bus_name=spi3
+  bus_freq_hz=10000000
+  spi_mode=0
+  spi_word_size=8
+  manual_cs_mode=1
+  cs_clock_delay_us=10
+  intr_id=141
+  intr_type=2
+  invalid_gesture_enabled=0
++/touch/prox_gated_sensor
+  single_tap_instance=0
+  long_press_instance=0
+
+# TBN
++/tbn
+  tbn_mode=2
+  device_count=1
+
+# Binned Brightness
++/dev/binned_brightness/0
+  # ALS sensor to use as input. This is matched to the ALS priority value.
+  als_instance=0
+  panel_id=0

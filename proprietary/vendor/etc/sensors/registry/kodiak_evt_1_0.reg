@@ -1,0 +1,99 @@
+#
+# Kodiak sensor device configuration registry script for the EVT 1.0 stage.
+#
+# Source of truth: go/pixel-sensor-list
+#
+
+#
+# CDT Filter <CDT>:<mask>
+# CDT format: <0xPPPPSJIV> (P:Product, S:Stage, J:Major, I:Minor, V:Variant)
+# go/pixel-cdt-mbu
+#
+
+?+0x43100:0xFFFFFFF0  # EVT1.0
+
+#
+# Record reg_script.
+#
+
++/
+reg_script=kodiak_evt_1_0.reg
+
+#
+# Sensors
+#
+
+# Color Lights Driver
++/dev/b1010/0
+  # Dimming control mode.
+  # 0: Current data is preceded by a "dimming pulse".
+  # 1: Current data is followed by a special control byte (0xB5).
+  dimming_control_mode=1
+  # Golden calibration values.
+  xyz_to_pwm_0=1 0.547039 -0.151254 -0.060624 -0.089871 0.207187 -0.016423 0.002540 -0.006484 0.095151
+  xyz_to_pwm_1=3 0.114170 -0.029851 -0.013356 -0.025923 0.059785 -0.005071 0.000864 -0.002201 0.028808
+
+# ALSP
++/dev/tmd3743/0/als
+  x_scale=0.83331
+  lux_scale=0.8777
+  z_scale=0.93307
+  vsync_delay_us=296 292
+  vsync_delay_2_us=871
+  # DBV table and dependent parameters for each frequency in pwm_hz table.
+  #   Each parameter is appended with an index, equal to the index of the
+  #   PWM frequency it corresponds to, in the pwm_hz table.
+  itime_table_brightness_0=1500 2918 16384
+  itime_table_0=1600000 1200000 300000
+  max_gain_table_0=7 7 7
+  itime_table_brightness_1=1500 2918 16384
+  itime_table_1=1600000 1200000 300000
+  max_gain_table_1=7 7 7
+
+  prox_delay_1hz_0=21000 21000 21000
+  prox_delay_10hz_0=21000 21000 21000
+  prox_delay_30hz_0=21000 21000 21000
+  prox_delay_60hz_0=21000 21000 21000
+  prox_delay_120hz_0=21000 21000 21000
+  prox_delay_1hz_1=21000 21000 21000
+  prox_delay_10hz_1=21000 21000 21000
+  prox_delay_30hz_1=21000 21000 21000
+  prox_delay_60hz_1=21000 21000 21000
+  prox_delay_120hz_1=21000 21000 21000
+
+  # Golden value for fac-cal leakages.
+  crgbw_leakage_at_dbv=240 93.0 58.0 34.0 10.0 103.0 2918 240 54.0 36.0 20.0 8.0 61.0  12908 480 319.0 195.0 114.0 51.0 332.0 2918 480 54.0 36.0 20.0 8.0 61.0 12908
+
++/dev/tmd3743/0/prox
+  pdata_scale=3.44
+  pdata_baseline=6374
+  temp_coeff=1
+
+# MAG 0 (MMC5616WA)
++/dev/mmc5616/0/mag
+  name=MMC5616 Magnetometer 0
+
+# MAG 1 (MMC5616WA)
++/dev/mmc5616/1
+  bus_name=i3c4
+  bus_freq_hz=400000
+  i3c_freq_hz=6250000
+  bus_addr=0x30
+  i3c_addr=0x14
+  priority=1
+  orientation_transform=2 -1 3
++/dev/mmc5616/1/mag
+  name=MMC5616 Magnetometer 1
+
+# BARO 1 (SPL07003).
++/dev/spxyz00n/1
+  bus_name=i2c2
+  bus_freq_hz=400000
+  bus_addr=0x76
++/dev/spxyz00n/1/baro
+  name=SPL07003 Barometer
++/dev/spxyz00n/1/temp
+  name=SPL07003 Temperature
+
++/dev/vd628x/0/rls
+  lux_scale=108.1642
